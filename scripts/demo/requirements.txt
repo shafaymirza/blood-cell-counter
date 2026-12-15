@@ -1,0 +1,3 @@
+# Only needed to re-render the demo video (also needs Google Chrome and ffmpeg)
+playwright
+pymupdf

@@ -1,0 +1,90 @@
+<!doctype html><meta charset="utf-8">
+<style>
+:root{--ink:#1a1024;--ink2:#2a1b38;--txt:#fbf3f5;--mut:#bcaac6;--rbc:#ff8097;--wbc:#8fa2ff;--plt:#52dba6;--warn:#ffd166}
+*{box-sizing:border-box;margin:0}
+body{width:1080px;height:1350px;overflow:hidden;background:var(--ink);color:var(--txt);font-family:"Segoe UI Variable Display","Segoe UI",sans-serif}
+.sc{position:absolute;inset:0;opacity:0}
+.hd{position:absolute;left:60px;right:60px;top:0;height:270px;display:flex;flex-direction:column;justify-content:center;opacity:0}
+.hd b{font-size:68px;line-height:1.08;font-weight:700;letter-spacing:-1.5px;text-wrap:balance}
+.hd span{font-size:34px;color:var(--mut);margin-top:14px}
+#field{position:absolute;left:0;top:270px;width:1080px;height:810px;overflow:hidden}
+#field .w{position:absolute;inset:0;transform-origin:50% 50%}
+#field img{position:absolute;inset:0;width:100%;height:100%}
+svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+#scan{position:absolute;top:0;bottom:0;width:150px;border-right:5px solid #fff;background:linear-gradient(90deg,transparent,#ffffff66)}
+#ct{position:absolute;left:0;right:0;top:1080px;height:270px;display:flex}
+#ct div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center}
+#ct i{font-style:normal;font-size:128px;line-height:1;font-weight:700;font-variant-numeric:tabular-nums}
+#ct em{font-style:normal;font-size:34px;color:var(--txt);margin-top:8px}
+#app canvas{position:absolute;left:44px;top:222px;width:992px;height:1120px;border-radius:22px 22px 0 0}
+#app .hd{height:215px}#app .hd b{font-size:60px}
+#pdf .clip{position:absolute;left:0;right:0;top:250px;bottom:0;overflow:hidden}
+#pdf img{position:absolute;left:90px;top:0;width:900px;transform-origin:50% 31%;border-radius:8px}
+#stats{position:absolute;left:60px;right:60px;top:1080px;height:270px;display:flex;align-items:center;gap:30px}
+#stats div{flex:1}#stats i{font-style:normal;display:block;font-size:80px;font-weight:700;line-height:1.05}
+#stats em{font-style:normal;font-size:31px;line-height:1.25;color:var(--txt);display:block;margin-top:6px}
+#end{display:flex;flex-direction:column;justify-content:center;padding:0 70px;background:var(--ink)}
+#end .bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.2}
+#end b{font-size:112px;line-height:1;letter-spacing:-3px;position:relative}
+#end p{font-size:44px;line-height:1.35;margin-top:34px;position:relative}
+#end .u{font-size:42px;font-weight:600;color:var(--rbc);margin-top:70px}
+#end small{font-size:32px;color:var(--mut);margin-top:26px;position:relative}
+</style>
+<div class="sc" id="main">
+ <div id="field"><div class="w"></div><div id="scan"></div></div>
+ <div id="ct"><div><i style="color:var(--rbc)">0</i><em>Red cells</em></div><div><i style="color:var(--wbc)">0</i><em>White cells</em></div><div><i style="color:var(--plt)">0</i><em>Platelets</em></div></div>
+ <div id="stats"><div><i>0.93</i><em>mAP@50 on 72<br>unseen images</em></div><div><i style="color:var(--wbc)">90%</i><em>of those: exact<br>white cell count</em></div><div><i style="color:var(--rbc)">±3</i><em>red cells off per<br>image, on average</em></div></div>
+</div>
+<div class="sc" id="app"><canvas width="992" height="1120"></canvas></div>
+<div class="sc" id="pdf"><div class="clip"><img src="report.png"></div></div>
+<div class="sc" id="end"><img class="bg" id="endbg"><b>Blood Cell Counter</b><p>Upload a smear image.<br>Get counts and a PDF report.</p><p class="u">github.com/shafaymirza/<br>blood-cell-counter</p><small>Research and learning project. Not a diagnostic device.</small></div>
+<script src="data.js"></script>
+<script>
+const $=s=>document.querySelector(s),cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),
+ out=x=>1-Math.pow(1-cl(x),3),io=x=>{x=cl(x);return x*x*(3-2*x)},
+ C={RBC:'#ff3d63',WBC:'#3f5bff',Platelets:'#00a56a'},M=D.marks,SP=24; // app footage frames/sec
+const A0=14.2,A1=A0+D.frames/SP+.5,P1=A1+4.6,H1=P1+6.2;window.DUR=H1+4;
+const heads=[['main',-1,3,'How many cells are in this image?',''],
+ ['main',3,9.2,'AI counts three types of blood cell','About 0.06 s per image on a laptop. Slowed down here.'],
+ ['main',9.2,A0,'New image, new count','All from test images the model never trained on'],
+ ['app',A0,A0+M.uploaded/SP,'Drop in your images',''],['app',A0+M.uploaded/SP,A0+M.results/SP,'Press one button',''],
+ ['app',A0+M.results/SP,A0+M.report/SP,'See every detected cell',''],['app',A0+M.report/SP,A1,'Get a lab-style report',''],
+ ['pdf',A1,P1,'Download it as a PDF','Counts, reference ranges and marked images'],
+ ['main',P1,H1,'Where it still struggles','Yellow: red cells it missed, mostly where they touch']];
+heads.forEach(h=>{const e=document.createElement('div');e.className='hd';e.innerHTML=`<b>${h[3]}</b>${h[4]?`<span>${h[4]}</span>`:''}`;$('#'+h[0]).append(e);h.e=e});
+const W=$('#field .w');
+D.fields.forEach(f=>{const g=document.createElement('div');g.style.cssText='position:absolute;inset:0';
+ let s='';f.boxes.sort((a,b)=>a[0]=='RBC'&&b[0]=='RBC'?a[1]-b[1]:0);
+ f.boxes.forEach(b=>s+=`<rect x="${b[1]}" y="${b[2]}" width="${b[3]-b[1]}" height="${b[4]-b[2]}" rx="5" fill="${C[b[0]]}" fill-opacity=".1" stroke="${C[b[0]]}" stroke-width="${b[0]=='RBC'?2.6:3.6}"/>`);
+ (f.missed||[]).forEach(b=>s+=`<rect class="m" x="${b[0]}" y="${b[1]}" width="${b[2]-b[0]}" height="${b[3]-b[1]}" rx="5" fill="#ffd166" fill-opacity=".2" stroke="#ffd166" stroke-width="3.6" stroke-dasharray="9 6"/>`);
+ g.innerHTML=`<img src="${f.src}"><svg viewBox="0 0 640 480">${s}</svg>`;W.append(g);f.g=g;f.r=[...g.querySelectorAll('rect:not(.m)')];f.m=[...g.querySelectorAll('.m')]});
+$('#endbg').src=D.fields[0].src;
+const imgs=[];window.ready=(async()=>{for(let i=0;i<D.frames;i++){const m=new Image();m.src=`app/${String(i).padStart(4,'0')}.jpg`;imgs.push(m)}
+ await Promise.all([...imgs,...document.images].map(m=>m.decode()));await document.fonts.ready})();
+const fade=(t,a,b,d=.35)=>io((t-a)/d)*(1-io((t-b+d)/d));
+window.render=t=>{
+ const mainOn=t<A0?1-io((t-A0+.35)/.35):fade(t,P1,H1);
+ $('#main').style.opacity=mainOn;
+ $('#app').style.opacity=fade(t,A0,A1);$('#pdf').style.opacity=fade(t,A1,P1);$('#end').style.opacity=io((t-H1)/.4);
+ heads.forEach(h=>{const a=h[1],b=h[2],i=a<0?1:out((t-a-.08)/.45);h.e.style.opacity=(a<0||t>=a)?i*(1-cl((t-b+.2)/.2)):0;h.e.style.transform=`translateY(${(1-i)*26}px)`});
+ // which field
+ let k=t<9.2?0:t<A0?Math.min(3,1+Math.floor((t-9.2)/1.65)):4;
+ const st=[3.3,9.2,10.85,12.5,P1][k];
+ D.fields.forEach((f,i)=>f.g.style.opacity=i==k?1:0);
+ const z=k==0?1.1-.1*io(t/3.2):k==4?1:1.05-.05*out((t-st)/1.2);W.style.transform=`scale(${z})`;
+ const f=D.fields[k],n={RBC:0,WBC:0,Platelets:0};
+ const nr=f.boxes.filter(b=>b[0]=='RBC').length;let ri=0;
+ f.boxes.forEach((b,i)=>{let at;
+  if(k==0)at=b[0]=='RBC'?st+.1+2.6*(b[3]/640):b[0]=='WBC'?st+3.5:st+4.2;
+  else at=st+.2+.5*(b[1]/640)+(b[0]=='RBC'?0:.15);
+  const p=out((t-at)/.28);if(t>=at)n[b[0]]++;
+  const r=f.r[i],cx=(b[1]+b[3])/2,cy=(b[2]+b[4])/2,s=1.35-.35*p;
+  r.style.opacity=p;r.setAttribute('transform',`translate(${cx} ${cy}) scale(${s}) translate(${-cx} ${-cy})`)});
+ f.m.forEach((r,i)=>r.style.opacity=io((t-st-1.5-i*.12)/.3));
+ const sx=(t-3.3)/2.7;$('#scan').style.opacity=k==0&&sx>0&&sx<1.12?1:0;$('#scan').style.left=(sx*1080-150)+'px';
+ const ci=document.querySelectorAll('#ct i');['RBC','WBC','Platelets'].forEach((c,i)=>ci[i].textContent=t<3.3?'?':n[c]);
+ $('#ct').style.opacity=k<4?1:0;$('#stats').style.opacity=k==4?io((t-st-.8)/.5):0;
+ if(t>=A0-.1&&t<A1+.1){const fi=Math.floor(cl((t-A0-.2)*SP,0,D.frames-1));$('#app canvas').getContext('2d').drawImage(imgs[fi],0,0)}
+ const pt=t-A1;$('#pdf img').style.transform=`translateY(${(1-out(pt/.7))*500-io((pt-1.1)/1.3)*20}px) scale(${1+.38*io((pt-1.1)/1.3)})`;
+};
+</script>

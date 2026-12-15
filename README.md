@@ -6,6 +6,8 @@ A small healthcare computer-vision project: a YOLOv8 detector fine-tuned on the 
 
 ![demo](demo/preview.gif)
 
+[Watch the full demo video](demo/blood_cell_counter_demo.mp4) (39 s)
+
 > ⚠️ For research and education only. This is **not** a medical device and must not be used for diagnosis.
 
 ---
@@ -48,7 +50,7 @@ BloodCellCounter/
 │   ├── evaluate.py           # mAP + counting accuracy, threshold tuning
 │   ├── counter.py            # inference, counting, lab indices
 │   └── report.py             # PDF / HTML lab report
-├── scripts/make_demo_video.py
+├── scripts/demo/             # records the app and renders the demo video
 ├── models/bcc_best.pt        # trained weights
 ├── examples/                 # sample smear images (BCCD test split)
 ├── reports/                  # metrics + sample report
