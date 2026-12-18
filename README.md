@@ -102,6 +102,8 @@ python -m src.bcc.evaluate              # -> reports/metrics.json / metrics.md
 
 Training details: YOLOv8n (COCO-pretrained), 640 px, batch 8, AdamW, mosaic + horizontal/vertical flips + rotation + HSV jitter, early stopping (patience 25). Trained on CPU (AMD Ryzen 5 7430U). Official BCCD splits: 205 train / 87 val / 72 test images.
 
+Training curves, per-epoch metrics (`results.csv`), training settings and confusion matrices are in [`reports/training`](reports/training); test-set plots are in [`reports/test_eval`](reports/test_eval).
+
 Data cleaning in `prepare_data.py`: swapped or out-of-range box coordinates are clamped, degenerate boxes are dropped and exact duplicate annotations are removed.
 
 ## Dataset
